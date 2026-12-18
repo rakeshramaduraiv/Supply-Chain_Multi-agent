@@ -101,9 +101,16 @@ RISK_MEDIUM_THRESHOLD = 0.50
 RISK_HIGH_THRESHOLD = 0.75
 
 # --- TPKE Constants ---
-TPKE_MIN_EDGE_WEIGHT = 0.1
+# AUTHORITATIVE frozen parameters — defined ONCE here, imported everywhere.
+# Paper / book-chapter values.  Changing any of these requires updating the
+# paper, the chapter, and every figure that cites them.
+TPKE_THETA: float = 0.70          # θ  — minimum P(B|A) for edge creation
+TPKE_K: int = 3                   # K  — minimum sequence observations
+TPKE_DELTA: float = 0.05          # δ  — daily decay rate
+TPKE_THETA_REM: float = 0.10      # θ_rem — edge removal threshold
+TPKE_MIN_EDGE_WEIGHT = TPKE_THETA_REM
 TPKE_MAX_EDGE_WEIGHT = 1.0
-TPKE_PATTERN_MIN_OCCURRENCES = 3
+TPKE_PATTERN_MIN_OCCURRENCES = TPKE_K
 
 # --- Graph Constants ---
 GRAPH_MAX_HOPS = 3

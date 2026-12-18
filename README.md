@@ -11,7 +11,7 @@ AMASCI is an enterprise supply chain intelligence platform that combines Machine
 
 ## Key Features
 
-- **Demand Forecasting** — LightGBM with Walk-Forward Validation (91%+ accuracy)
+- **Demand Forecasting** — LightGBM with Walk-Forward Validation (R²=0.42, MAPE=39.7% on holdout; target: R²>0.50 post-graph-enrichment)
 - **Knowledge Graph** — Neo4j-powered entity relationship modeling
 - **TPKE Algorithm** — Temporal Pattern Knowledge Evolution for dynamic graph updates
 - **GraphRAG** — Graph-augmented retrieval for contextual risk reasoning
@@ -84,7 +84,7 @@ The raw DataCo CSV is not committed (92 MB). After cloning:
 - **Backend**: 234 tests passing
 - **Frontend**: 409 source files, 0 TypeScript errors
 - **Build**: ~9.4s production build
-- **Dataset**: DataCo Smart Supply Chain (171,962 rows, Jan 2015 – Sep 2017 training window)
+- **Dataset**: DataCo Smart Supply Chain (171,962 rows total; 138,825 training rows after holdout filter at 2017-10-01)
 
 ## License
 

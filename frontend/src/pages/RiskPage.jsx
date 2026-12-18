@@ -19,66 +19,12 @@ import {
 } from 'lucide-react'
 import s from './RiskPage.module.css'
 
-/* ── STATIC DATA (offline fallback only) ─────────────────────────────── */
-
-// Generate one RCA incident per month from Jan 2015 to Sep 2017 (DataCo training window)
-const FALLBACK_INCIDENTS = (() => {
-  const TYPES = ['Supplier', 'Warehouse', 'Shipment', 'Product', 'Region', 'Customer']
-  const NAMES = [
-    'Supplier Air Transport Disruption', 'Warehouse Capacity Queue', 'Ground Transit Corridor Delay',
-    'Consumer SKU Promotional Spike', 'Port Congestion Event', 'SLA Breach Risk',
-    'Inbound Freight Delay', 'Inventory Stockout Risk', 'Carrier Route Congestion',
-    'Demand Forecast Deviation', 'Regional Supply Constraint', 'Order Fulfillment Backlog',
-  ]
-  const REGIONS = ['Western Europe', 'Pacific Asia', 'Central America', 'Eastern Europe', 'North America', 'Southeast Asia']
-  const SUPPLIERS = ['Supplier Air Transport', 'Supplier Ground Freight', 'Carrier Logistics Line', 'Regional Freight Co']
-  const STATUSES = ['Open RCA', 'Investigating', 'Resolved']
-  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-  const incidents = []
-  let y = 2015, m = 1
-  while (y < 2017 || (y === 2017 && m <= 9)) {
-    const period = `${y}-${String(m).padStart(2,'0')}`
-    const idx = (y - 2015) * 12 + (m - 1)
-    const seed = (idx * 7 + 3) % 100
-    const riskVal = 0.55 + (seed % 40) / 100
-    const riskPct = (riskVal * 100).toFixed(1) + '%'
-    const severity = riskVal >= 0.85 ? 'Critical' : riskVal >= 0.70 ? 'High' : 'Medium'
-    const typeIdx = idx % TYPES.length
-    const nameIdx = idx % NAMES.length
-    incidents.push({
-      id: `rca_${period}`,
-      name: NAMES[nameIdx],
-      type: TYPES[typeIdx],
-      period,
-      periodLabel: `${MONTHS[m - 1]} ${y}`,
-      risk: riskPct,
-      riskVal,
-      severity,
-      impact: severity === 'Critical' ? 'High' : severity,
-      confidence: ((100 - (seed % 15)).toString()) + '%',
-      financialLoss: 20000 + seed * 3500,
-      affectedOrders: 400 + seed * 18,
-      expectedDelay: 0.5 + (seed % 5) * 0.6,
-      region: REGIONS[idx % REGIONS.length],
-      warehouse: `Zone ${(idx % 3) + 1}`,
-      bu: ['Sourcing','Logistics','Distribution','Retail'][idx % 4],
-      status: STATUSES[idx % STATUSES.length],
-      customers: 300 + seed * 12,
-      products: 4 + (idx % 20),
-      forecastDrop: 1.0 + (seed % 10) * 0.8,
-      startedTime: `${period}-${String((seed % 27) + 1).padStart(2,'0')} 08:00`,
-      affectedSupplier: SUPPLIERS[idx % SUPPLIERS.length],
-      affectedWarehouse: `Warehouse Zone ${(idx % 3) + 1}`,
-      businessCriticality: severity === 'Critical' ? 'Tier 1 Critical' : severity === 'High' ? 'High Priority' : 'Medium Priority',
-      graphConfidence: ((88 + (seed % 10)).toString()) + '%',
-      predictionSource: 'TPKE Inference Engine',
-      timeSinceDetection: `DataCo ${y} Base Ingestion`,
-    })
-    m += 1
-    if (m > 12) { m = 1; y += 1 }
-  }
-  return incidents
-})()
+/* ── NO FALLBACK INCIDENTS ───────────────────────────────────────────────
+ * Incidents are driven exclusively from the backend (api.getRCAHistory).
+ * If no cycle has been run yet, the queue renders an explicit empty state.
+ * Synthetic seed-based incident generation has been removed.
+ * ─────────────────────────────────────────────────────────────────────── */
+const FALLBACK_INCIDENTS = []
 
 const GUIDED_STEPS = [
   { stepNum: 1, label: 'Incident Overview', icon: Shield },
@@ -289,11 +235,11 @@ export default function RiskPage() {
   }, [rcaHistoryData])
 
   const ALL_INCIDENTS_LIVE = useMemo(() => {
-    const base = backendIncidents.length > 0 ? backendIncidents : FALLBACK_INCIDENTS
+    // Only real sources: backend RCA history + forecast-derived incidents.
+    // FALLBACK_INCIDENTS is empty — no synthetic data.
+    const base = backendIncidents  // real backend incidents only
     const baseIds = new Set(base.map(i => i.id))
     const fresh = forecastIncidents.filter(i => !baseIds.has(i.id))
-    // If navigated from ForecastPage Step 4, prepend a synthetic incident for that period
-    // so the workspace always has something to show even before actuals are uploaded.
     const synthetic = rcaFocus ? buildFocusIncident(rcaFocus) : null
     const all = [...fresh, ...base]
     if (synthetic && !all.some(i => i.id === synthetic.id)) {
@@ -729,6 +675,17 @@ export default function RiskPage() {
           </div>
 
           <div className={s.queueScroll}>
+            {filteredIncidents.length === 0 && (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b' }}>
+                <Shield size={28} style={{ margin: '0 auto 10px', display: 'block', opacity: 0.35 }} />
+                <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>No incidents recorded</div>
+                <div style={{ fontSize: 10.5, lineHeight: 1.5 }}>
+                  Run a forecast cycle to generate deviation data.
+                  Incidents appear here once Step 3 (Evaluate) has been completed
+                  for at least one period.
+                </div>
+              </div>
+            )}
             {filteredIncidents.map(i => {
               const isActive = selectedIssueId === i.id
               const isOpen = expandedSlide === i.id

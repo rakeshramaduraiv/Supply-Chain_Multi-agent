@@ -29,6 +29,25 @@ async def on_startup() -> None:
         settings.use_real_holdout_actuals, settings.holdout_start_date,
     )
 
+    # TPKE parameter audit — printed on every startup so every run is auditable.
+    # These must match the paper values: θ=0.70, K=3, δ=0.05, θ_rem=0.10
+    from app.core.constants import TPKE_THETA, TPKE_K, TPKE_DELTA, TPKE_THETA_REM
+    logger.info(
+        "TPKE frozen parameters: theta=%.2f K=%d delta=%.3f theta_rem=%.2f "
+        "(config: theta=%.2f K=%d decay=%.3f removal=%.2f)",
+        TPKE_THETA, TPKE_K, TPKE_DELTA, TPKE_THETA_REM,
+        settings.tpke_confidence_threshold,
+        settings.tpke_frequency_threshold,
+        settings.tpke_decay_rate,
+        settings.tpke_removal_threshold,
+    )
+    if abs(settings.tpke_confidence_threshold - TPKE_THETA) > 1e-6:
+        raise RuntimeError(
+            f"TPKE parameter drift: config.tpke_confidence_threshold="
+            f"{settings.tpke_confidence_threshold} != TPKE_THETA={TPKE_THETA}. "
+            f"Fix config.py before starting."
+        )
+
     # Ensure data directories exist
     for dir_path in [settings.upload_dir, settings.model_dir, settings.log_dir, "./data/raw"]:
         Path(dir_path).mkdir(parents=True, exist_ok=True)

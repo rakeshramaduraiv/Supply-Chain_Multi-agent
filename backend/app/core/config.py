@@ -99,8 +99,16 @@ class Settings(BaseSettings):
     reset_cycle_on_startup: bool = True
 
     # --- TPKE Configuration ---
+    # These four values are the AUTHORITATIVE frozen parameters used in all
+    # reported results.  They must not be changed without updating the paper,
+    # the chapter, and every figure that cites them.  They are imported from
+    # app.core.constants (TPKE_THETA, TPKE_K, TPKE_DELTA, TPKE_THETA_REM)
+    # so there is exactly ONE definition in the codebase.
+    #
+    # Paper values:  θ=0.70  K=3  δ(decay)=0.05  θ_rem=0.10
+    #
     # θ: minimum P(B|A) for an edge to be created
-    tpke_confidence_threshold: float = 0.6
+    tpke_confidence_threshold: float = 0.70
     # K: minimum number of times a sequence must occur
     tpke_frequency_threshold: int = 3
     # decay_rate per day: w_new = w_old × (1 - rate)^days
@@ -111,8 +119,8 @@ class Settings(BaseSettings):
     tpke_lag_days: int = 7
     # top-K edges to retain per node after each evolution pass
     tpke_top_k: int = 10
-    # edge weight below which an edge is pruned
-    tpke_removal_threshold: float = 0.1
+    # edge weight below which an edge is pruned (θ_rem)
+    tpke_removal_threshold: float = 0.10
 
     # --- Logging ---
     log_level: str = "INFO"
